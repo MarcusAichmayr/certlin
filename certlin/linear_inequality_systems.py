@@ -371,8 +371,9 @@ class LinearInequalitySystem(SageObject):
         .. NOTE::
 
             - If the iteration limit is reached, a ``MaxIterationsReachedError`` is raised.
-            - If a solution exists, a ``ValueError`` is raised.
-            - If a solution exists *and* the iteration limit is ``-1``, you get an endless loop.
+            - This method cannot detect that a solution exists.
+              In this case, the iteration limit is reached,
+              or you get an endless loop if the iteration limit is ``-1``.
 
         .. SEEALSO::
 
@@ -443,8 +444,10 @@ class LinearInequalitySystem(SageObject):
         .. NOTE::
 
             - If the iteration limit is reached, a ``MaxIterationsReachedError`` is raised.
-            - If no solution exists, a ``ValueError`` is raised.
-            - If no solution exists *and* the iteration limit is ``-1``, you get an endless loop.
+            - If an interval is empty, a ``ValueError`` is raised.
+            - Otherwise, this method cannot detect that no solution exists.
+              In this case, the iteration limit is reached,
+              or you get an endless loop if the iteration limit is ``-1``.
 
         .. SEEALSO::
 
