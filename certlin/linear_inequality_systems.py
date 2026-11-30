@@ -132,6 +132,35 @@ class LinearInequalitySystem(SageObject):
         [-1  0  0  1 -1  1  0]  x =  0
         [ 0 -1  1  0 -1  1  0]  x =  0
         [ 2  5 -5 -5  0 -8 -1]  x =  0
+
+    TESTS:
+
+    A system with an empty interval has no solution.
+    This is certified by the zero vector::
+
+        sage: S = LinearInequalitySystem(identity_matrix(2), Intervals([Interval(0, 1), Interval.empty()]))
+        sage: S
+        [1 0]  x in [0, 1]
+        [0 1]  x in {}
+        sage: S.certify()
+        (False, (0, 0))
+        sage: S.certify_unsolvability()
+        (0, 0)
+        sage: S.find_solution()
+        Traceback (most recent call last):
+        ...
+        ValueError: No solution exists. An interval is empty.
+        sage: S.to_homogeneous()
+        [ 0  0  0]  x >  0
+        [ 0  0 -1]  x >  0
+        [-1  0  0]  x >= 0
+        [ 1  0 -1]  x >= 0
+        sage: S.to_inhomogeneous()
+        [ 0  0]  x <  0
+        [-1  0]  x <= 0
+        [ 1  0]  x <= 1
+        sage: S.dual().certify()
+        (True, (0, 0, 1, 0))
     """
     def __init__(self, matrix: Matrix, intervals: Intervals = None) -> None:
         if intervals is not None and matrix.nrows() != len(intervals):
@@ -177,6 +206,9 @@ class LinearInequalitySystem(SageObject):
         length = self.matrix.ncols()
 
         for line, interval in zip(self.matrix, self.intervals):
+            if interval.is_empty():
+                matrix1_list.append([0] * (length + 1))
+                continue
             if interval.infimum() == interval.supremum():
                 matrix3_list.append(list(line) + [-interval.infimum()])
                 continue
@@ -207,6 +239,10 @@ class LinearInequalitySystem(SageObject):
         vector_nonstrict_list = []
 
         for line, interval in zip(self.matrix, self.intervals):
+            if interval.is_empty():
+                matrix_strict_list.append(0 * line)
+                vector_strict_list.append(0)
+                continue
             if interval.infimum() != -Infinity:
                 if interval.infimum() in interval:
                     matrix_nonstrict_list.append(-line)
@@ -355,6 +391,10 @@ class LinearInequalitySystem(SageObject):
 
             Raises an exception if the maximum number of iterations is reached.
         """
+        # the zero vector is a certificate exactly if an interval is empty
+        zero = self.matrix.column_ambient_module().zero_vector()
+        if not self._exists_orthogonal_vector(zero):
+            return zero
         for i, v in enumerate(self._evs_generator(random=random, reverse=reverse)):
             if stop_event is not None and stop_event.is_set():
                 raise ProcessStoppedError("Process was stopped because another process found a solution.")
@@ -414,6 +454,8 @@ class LinearInequalitySystem(SageObject):
         return self._find_solution(random=True, iteration_limit=iteration_limit, stop_event=None)
 
     def _find_solution(self, random: bool, iteration_limit: int, stop_event) -> vector:
+        if not self._exists_orthogonal_vector(self.matrix.column_ambient_module().zero_vector()):
+            raise ValueError("No solution exists. An interval is empty.")
         solution = self.to_homogeneous()._find_solution(random=random, iteration_limit=iteration_limit, stop_event=stop_event)
         return solution[:-1] / solution[-1]
 
