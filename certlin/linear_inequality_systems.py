@@ -512,6 +512,31 @@ class HomogeneousSystem(LinearInequalitySystem):
         sage: S = HomogeneousSystem(A, B, C)
         sage: S.certify()
         (True, (-1, 1))
+
+    The iteration limit counts the cocircuits that are computed::
+
+        sage: A = matrix([[1, -1, 0], [0, 1, -1]])
+        sage: B = identity_matrix(3)
+        sage: C = zero_matrix(0, 3)
+        sage: S = HomogeneousSystem(A, B, C)
+        sage: S.find_solution()
+        (4, 1, 0)
+        sage: S.find_solution(iteration_limit=3)
+        Traceback (most recent call last):
+        ...
+        MaxIterationsReachedError: Maximum number of iterations reached. A solution may not exist.
+
+    Here, the three unit vectors are the cocircuits, so a limit of three suffices::
+
+        sage: S = HomogeneousSystem(identity_matrix(3), zero_matrix(0, 3), zero_matrix(0, 3))
+        sage: S.find_solution(iteration_limit=3)
+        (1, 1, 1)
+        sage: S.find_solution_random(iteration_limit=3)
+        (1, 1, 1)
+        sage: S.find_solution(iteration_limit=2)
+        Traceback (most recent call last):
+        ...
+        MaxIterationsReachedError: Maximum number of iterations reached. A solution may not exist.
     """
     def __init__(self, matrix_strict: Matrix, matrix_nonstrict: Matrix, matrix_zero: Matrix) -> None:
         super().__init__(Matrix.block([[matrix_strict], [matrix_nonstrict], [matrix_zero]], subdivide=False), None)
@@ -588,13 +613,13 @@ class HomogeneousSystem(LinearInequalitySystem):
         result = zero_vector(self.matrix.base_ring(), n)
         iteration = 0
         while list_strict:
-            iteration += 1
-            if stop_event is not None and stop_event.is_set():
-                raise ProcessStoppedError("Process was stopped because another process found a certificate for nonexistence.")
-            if iteration_limit != -1 and iteration >= iteration_limit:
-                raise MaxIterationsReachedError("Maximum number of iterations reached. A solution may not exist.")
             i = list_strict.pop(0)
             for Jc in Combinations(range(i + 1, n), n - r):
+                iteration += 1
+                if stop_event is not None and stop_event.is_set():
+                    raise ProcessStoppedError("Process was stopped because another process found a certificate for nonexistence.")
+                if iteration_limit != -1 and iteration > iteration_limit:
+                    raise MaxIterationsReachedError("Maximum number of iterations reached. A solution may not exist.")
                 K = sorted(set(range(n)) - {i} - set(Jc))
                 try:
                     w = self._evs.cocircuit(K)
@@ -630,7 +655,7 @@ class HomogeneousSystem(LinearInequalitySystem):
             iteration += 1
             if stop_event is not None and stop_event.is_set():
                 raise ProcessStoppedError("Process was stopped because another process found a certificate for nonexistence.")
-            if iteration_limit != -1 and iteration >= iteration_limit:
+            if iteration_limit != -1 and iteration > iteration_limit:
                 raise MaxIterationsReachedError("Maximum number of iterations reached. A solution may not exist.")
             K = Combinations(set(range(n)) - {choice(list_strict)}, r - 1).random_element()
             if frozenset(K) in considered_K:
