@@ -715,6 +715,23 @@ class InhomogeneousSystem(LinearInequalitySystem):
         [-1  0  0 -1]  x =  0
         sage: S.dual().certify()
         (True, (0, 1, 1, 0))
+
+    TESTS:
+
+    Systems without strict or without nonstrict inequalities::
+
+        sage: S = InhomogeneousSystem(matrix(0, 1), matrix([[1], [-1]]), vector([]), vector([0, -1]))
+        sage: S
+        [ 1]  x <=  0
+        [-1]  x <= -1
+        sage: S.certify_unsolvability()
+        (-1, -1)
+        sage: S = InhomogeneousSystem(matrix([[1], [-1]]), matrix(0, 1), vector([0, -1]), vector([]))
+        sage: S
+        [ 1]  x <   0
+        [-1]  x <  -1
+        sage: S.certify_unsolvability()
+        (-1, -1)
     """
     def __init__(self, matrix_strict: Matrix, matrix_nonstrict: Matrix, vector_strict: vector, vector_nonstrict: vector) -> None:
         super().__init__(Matrix.block([[matrix_strict], [matrix_nonstrict]], subdivide=False), None)
@@ -765,7 +782,6 @@ class InhomogeneousSystem(LinearInequalitySystem):
 
     def _exists_orthogonal_vector(self, v: vector) -> bool:
         length_strict = len(self._vector_strict)
-        length_nonstrict = len(self._vector_nonstrict)
 
         if v == 0:
             return True
@@ -778,8 +794,8 @@ class InhomogeneousSystem(LinearInequalitySystem):
         if positive is None:
             return True
 
-        v_strict = vector(v[k] for k in range(length_strict))
-        v_nonstrict = vector(v[k + length_strict] for k in range(length_nonstrict))
+        v_strict = v[:length_strict]
+        v_nonstrict = v[length_strict:]
 
         scalarproduct = v_strict * self._vector_strict + v_nonstrict * self._vector_nonstrict
 
