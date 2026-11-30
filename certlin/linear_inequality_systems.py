@@ -311,27 +311,44 @@ class LinearInequalitySystem(SageObject):
         upper_product = 0
         lower_product_attainable = True
         upper_product_attainable = True
+        lower_product_finite = True
+        upper_product_finite = True
 
         for entry, interval in zip(v, self.intervals):
             if interval.is_empty():
                 return False
             if not entry:
                 continue
-            bound1 = interval.infimum() if entry > 0 else interval.supremum()
-            bound2 = interval.supremum() if entry > 0 else interval.infimum()
-            lower_product += entry * bound1
-            upper_product += entry * bound2
-            lower_product_attainable &= bound1 in interval
-            upper_product_attainable &= bound2 in interval
+            if entry > 0:
+                bound1, bound2 = interval.lower, interval.upper
+                closed1, closed2 = interval.lower_closed, interval.upper_closed
+                infinite1, infinite2 = interval._is_lower_infinite(), interval._is_upper_infinite()
+            else:
+                bound1, bound2 = interval.upper, interval.lower
+                closed1, closed2 = interval.upper_closed, interval.lower_closed
+                infinite1, infinite2 = interval._is_upper_infinite(), interval._is_lower_infinite()
+            # an infinite bound makes the product infinite, so no arithmetic with infinity is needed
+            if infinite1:
+                lower_product_finite = False
+            else:
+                lower_product += entry * bound1
+                lower_product_attainable &= closed1
+            if infinite2:
+                upper_product_finite = False
+            else:
+                upper_product += entry * bound2
+                upper_product_attainable &= closed2
 
-        if lower_product > 0:
-            return False
-        if upper_product < 0:
-            return False
-        if lower_product == 0 and not lower_product_attainable:
-            return False
-        if upper_product == 0 and not upper_product_attainable:
-            return False
+        if lower_product_finite:
+            if lower_product > 0:
+                return False
+            if lower_product == 0 and not lower_product_attainable:
+                return False
+        if upper_product_finite:
+            if upper_product < 0:
+                return False
+            if upper_product == 0 and not upper_product_attainable:
+                return False
         return True
 
     def certify_unsolvability(self, iteration_limit: int = -1) -> vector:

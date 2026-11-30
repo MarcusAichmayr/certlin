@@ -81,7 +81,8 @@ class Interval(SageObject):
         if lower > upper:
             raise ValueError("The lower bound must be less than or equal to the upper bound.")
 
-        if lower == upper and (not lower_closed or not upper_closed):
+        equal = bool(lower == upper)
+        if equal and (not lower_closed or not upper_closed):
             lower = 0
             upper = 0
             lower_closed = False
@@ -89,12 +90,15 @@ class Interval(SageObject):
 
         self.lower = lower
         self.upper = upper
-        if lower == minus_infinity:
+        self._lower_infinite = bool(lower == minus_infinity)
+        self._upper_infinite = bool(upper == Infinity)
+        if self._lower_infinite:
             lower_closed = False
-        if upper == Infinity:
+        if self._upper_infinite:
             upper_closed = False
         self.lower_closed = lower_closed
         self.upper_closed = upper_closed
+        self._empty = equal and (not lower_closed or not upper_closed)
 
     def __contains__(self, value) -> bool:
         if self.lower_closed and value == self.lower:
@@ -146,7 +150,7 @@ class Interval(SageObject):
 
     def is_empty(self) -> bool:
         r"""Return whether the interval is empty."""
-        return self.lower == self.upper and (not self.lower_closed or not self.upper_closed)
+        return self._empty
 
     def is_open(self) -> bool:
         r"""Return whether the interval is open."""
@@ -161,10 +165,10 @@ class Interval(SageObject):
         return self._is_lower_infinite() or self._is_upper_infinite()
 
     def _is_lower_infinite(self) -> bool:
-        return self.lower == minus_infinity
+        return self._lower_infinite
 
     def _is_upper_infinite(self) -> bool:
-        return self.upper == Infinity
+        return self._upper_infinite
 
     def is_bounded(self) -> bool:
         r"""Return whether the interval is bounded."""
