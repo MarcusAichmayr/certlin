@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Iterator
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from multiprocessing import Manager
+from multiprocessing import Event
 
 from sage.combinat.combination import Combinations
 from sage.matrix.constructor import Matrix, zero_matrix
@@ -33,6 +33,24 @@ from sage.structure.sage_object import SageObject
 from elementary_vectors import CircuitEnumerator
 from . import Intervals, Interval
 from .utility import CombinationsIncluding, solve_without_division
+
+_worker_stop_event = None
+
+
+def _initialize_worker(stop_event) -> None:
+    r"""
+    Store the stop event in a worker process.
+
+    A ``multiprocessing.Event`` cannot be sent to a worker together with a task.
+    Therefore, each worker receives it once when it is started.
+    """
+    global _worker_stop_event
+    _worker_stop_event = stop_event
+
+
+def _run_in_worker(method, **kwargs):
+    r"""Call a method in a worker process and pass the stop event of this worker."""
+    return method(stop_event=_worker_stop_event, **kwargs)
 
 
 class LinearInequalitySystem(SageObject):
@@ -425,11 +443,11 @@ class LinearInequalitySystem(SageObject):
 
     def _certify_parallel(self, random: bool, iteration_limit: int) -> tuple[bool, vector]:
         r"""Return a boolean and a certificate for solvability in parallel."""
-        stop_event = Manager().Event()
-        with ProcessPoolExecutor(max_workers=2) as executor:
+        stop_event = Event()
+        with ProcessPoolExecutor(max_workers=2, initializer=_initialize_worker, initargs=(stop_event,)) as executor:
             futures = {
-                executor.submit(self._certify_unsolvability, random=random, reverse=True, iteration_limit=iteration_limit, stop_event=stop_event): False,
-                executor.submit(self._find_solution, random=random, iteration_limit=iteration_limit, stop_event=stop_event): True,
+                executor.submit(_run_in_worker, self._certify_unsolvability, random=random, reverse=True, iteration_limit=iteration_limit): False,
+                executor.submit(_run_in_worker, self._find_solution, random=random, iteration_limit=iteration_limit): True,
             }
             for future in as_completed(futures):
                 try:
