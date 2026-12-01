@@ -135,6 +135,7 @@ class Interval(SageObject):
         Return a LaTeX representation of the interval.
 
         EXAMPLES::
+
             sage: from certlin import *
             sage: Interval(0, 1)._latex_()
             '[0, 1]'
@@ -148,7 +149,7 @@ class Interval(SageObject):
             '(-\\infty, 1/2]'
             sage: Interval(0, oo, False, False)._latex_()
             '(0, \\infty)'
-       """
+        """
         if self.is_empty():
             return r"\emptyset"
         if self.is_pointed():
@@ -391,11 +392,9 @@ class Interval(SageObject):
 
     def _simplest_rational(self):
         r"""
-        Find the rational with smallest denominator in a given interval.
+        Find the rational with smallest denominator in this interval.
 
-        INPUT:
-
-        - ``interval`` -- an interval that has no integer in it.
+        The interval must be nonempty and must not contain an integer.
 
         EXAMPLES::
 
