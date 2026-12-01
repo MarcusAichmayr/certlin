@@ -146,7 +146,27 @@ class Interval(SageObject):
         )
 
     def __eq__(self, other) -> bool:
+        r"""
+        Return whether two intervals are equal.
+
+        TESTS::
+
+            sage: from certlin import *
+            sage: Interval(0, 1) == Interval(0, 1)
+            True
+            sage: Interval(0, 1) == Interval(0, 1, False, True)
+            False
+            sage: Interval(0, 1) == 5
+            False
+            sage: len({Interval(0, 1), Interval(0, 1), Interval(0, 2)})
+            2
+        """
+        if not isinstance(other, Interval):
+            return NotImplemented
         return self.lower == other.lower and self.upper == other.upper and self.lower_closed == other.lower_closed and self.upper_closed == other.upper_closed
+
+    def __hash__(self) -> int:
+        return hash((self.lower, self.upper, self.lower_closed, self.upper_closed))
 
     def is_empty(self) -> bool:
         r"""Return whether the interval is empty."""
@@ -491,6 +511,22 @@ class Intervals(SageObject):
         return " \\times ".join(interval._latex_() for interval in self.intervals)
 
     def __eq__(self, other) -> bool:
+        r"""
+        Return whether two Cartesian products of intervals are equal.
+
+        TESTS::
+
+            sage: from certlin import *
+            sage: I = Intervals([Interval(0, 1), Interval(2, 3)])
+            sage: I == Intervals([Interval(0, 1), Interval(2, 3)])
+            True
+            sage: I == 5
+            False
+            sage: len({I, Intervals([Interval(0, 1), Interval(2, 3)])})
+            1
+        """
+        if not isinstance(other, Intervals):
+            return NotImplemented
         return self.intervals == other.intervals
 
     def __hash__(self) -> int:
