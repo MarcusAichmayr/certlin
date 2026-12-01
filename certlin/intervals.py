@@ -19,6 +19,7 @@ from sage.functions.other import floor, ceil
 from sage.misc.prandom import getrandbits
 from sage.rings.continued_fraction import continued_fraction
 from sage.rings.infinity import minus_infinity, Infinity
+from sage.rings.integer_ring import ZZ
 from sage.rings.rational_field import QQ
 from sage.structure.sage_object import SageObject
 
@@ -308,6 +309,13 @@ class Interval(SageObject):
             Traceback (most recent call last):
             ...
             ValueError: The interval is empty.
+
+        TESTS:
+
+        Bounds given as Python integers give an exact element::
+
+            sage: Interval.open(int(0), int(1)).an_element()
+            1/2
         """
         if self.is_empty():
             raise ValueError("The interval is empty.")
@@ -316,7 +324,7 @@ class Interval(SageObject):
         if self.upper_closed:
             return self.upper
         if self.is_bounded():
-            return (self.lower + self.upper) / 2
+            return (self.lower + self.upper) / ZZ(2)
         if self._is_lower_infinite():
             if self._is_upper_infinite():
                 return 0
