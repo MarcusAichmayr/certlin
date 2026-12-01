@@ -176,8 +176,29 @@ class Interval(SageObject):
         return self.lower_closed == self.upper_closed == False
 
     def is_closed(self) -> bool:
-        r"""Return whether the interval is closed."""
-        return self.lower_closed and self.upper_closed
+        r"""
+        Return whether the interval is closed.
+
+        An interval is closed if it contains its finite bounds.
+        The empty interval is closed, too.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Interval(0, 1).is_closed()
+            True
+            sage: Interval(0, 1, False, True).is_closed()
+            False
+            sage: Interval(0, oo).is_closed()
+            True
+            sage: Interval(-oo, oo).is_closed()
+            True
+            sage: Interval.empty().is_closed()
+            True
+        """
+        if self._empty:
+            return True
+        return bool((self.lower_closed or self._lower_infinite) and (self.upper_closed or self._upper_infinite))
 
     def is_unbounded(self) -> bool:
         r"""Return whether the interval is unbounded."""
