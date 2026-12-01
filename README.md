@@ -60,7 +60,11 @@ The documentation of this package is available on GitHub:
 
 https://marcusaichmayr.github.io/certlin/
 
-To generate it, run
+To generate it, install the requirements (SageMath is not needed) with
+
+    pip install -r docs/requirements.txt
+
+and run
 
     make doc
 
