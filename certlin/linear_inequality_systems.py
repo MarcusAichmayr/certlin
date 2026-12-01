@@ -22,6 +22,7 @@ from typing import Iterator
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import Event
+from time import monotonic
 
 from sage.combinat.combination import Combinations
 from sage.matrix.constructor import Matrix, zero_matrix
@@ -51,6 +52,15 @@ def _initialize_worker(stop_event) -> None:
 def _run_in_worker(method, **kwargs):
     r"""Call a method in a worker process and pass the stop event of this worker."""
     return method(stop_event=_worker_stop_event, **kwargs)
+
+
+class _Deadline:
+    r"""A stop event that is set as soon as the given number of seconds has passed."""
+    def __init__(self, seconds: float) -> None:
+        self._time = monotonic() + seconds
+
+    def is_set(self) -> bool:
+        return monotonic() > self._time
 
 
 class LinearInequalitySystem(SageObject):
@@ -483,12 +493,13 @@ class LinearInequalitySystem(SageObject):
         r"""
         Return a boolean and a certificate for solvability.
 
-        Both existence and nonexistence are checked in parallel.
+        First, nonexistence and existence are checked one after the other for a short time.
+        If this does not lead to a result, both are checked in parallel.
 
         INPUT:
 
         - ``random`` -- if true, circuits are generated randomly
-        - ``iteration_limit`` -- maximum number of iterations for each process (by default unlimited)
+        - ``iteration_limit`` -- maximum number of iterations for each search (by default unlimited)
 
         OUTPUT:
         A tuple ``(exists, certificate)`` where ``exists`` is a boolean indicating whether a solution exists,
@@ -501,10 +512,54 @@ class LinearInequalitySystem(SageObject):
             * :meth:`find_solution`
             * :meth:`find_solution_random`
         """
+        result = self._certify_sequential(random=random, iteration_limit=iteration_limit)
+        if result is not None:
+            return result
         return self._certify_parallel(random=random, iteration_limit=iteration_limit)
 
+    def _certify_sequential(self, random: bool, iteration_limit: int, seconds: float = 0.01) -> tuple[bool, vector] | None:
+        r"""
+        Return a boolean and a certificate for solvability without starting processes.
+
+        Each of the two searches runs for at most ``seconds``.
+        If none of them succeeds in this time, ``None`` is returned.
+
+        TESTS::
+
+            sage: from certlin import *
+            sage: M = matrix([[1, 0], [0, 1], [1, 1], [0, 1]])
+            sage: I = Intervals.from_bounds([2, 5, 0, -oo], [5, oo, 8, 5], [True, True, False, False], [False, False, False, True])
+            sage: S = LinearInequalitySystem(M, I)
+            sage: S._certify_sequential(random=False, iteration_limit=-1, seconds=10)
+            (True, (2, 5))
+            sage: S._certify_sequential(random=False, iteration_limit=-1, seconds=0) is None
+            True
+        """
+        try:
+            return (False, self._certify_unsolvability(random=random, reverse=True, iteration_limit=iteration_limit, stop_event=_Deadline(seconds)))
+        except (ValueError, MaxIterationsReachedError, ProcessStoppedError):
+            pass
+        try:
+            return (True, self._find_solution(random=random, iteration_limit=iteration_limit, stop_event=_Deadline(seconds)))
+        except (ValueError, MaxIterationsReachedError, ProcessStoppedError):
+            pass
+        return None
+
     def _certify_parallel(self, random: bool, iteration_limit: int) -> tuple[bool, vector]:
-        r"""Return a boolean and a certificate for solvability in parallel."""
+        r"""
+        Return a boolean and a certificate for solvability in parallel.
+
+        TESTS::
+
+            sage: from certlin import *
+            sage: M = matrix([[1, 0], [0, 1], [1, 1], [0, 1]])
+            sage: I = Intervals.from_bounds([2, 5, 0, -oo], [5, oo, 8, 5], [True, True, False, False], [False, False, False, True])
+            sage: S = LinearInequalitySystem(M, I)
+            sage: S._certify_parallel(random=False, iteration_limit=-1)
+            (True, (2, 5))
+            sage: S.with_intervals(Intervals.from_bounds([2, 6, 0, -oo], [5, oo, 8, 5]))._certify_parallel(random=False, iteration_limit=-1)
+            (False, (0, 1, 0, -1))
+        """
         stop_event = Event()
         with ProcessPoolExecutor(max_workers=2, initializer=_initialize_worker, initargs=(stop_event,)) as executor:
             futures = {
