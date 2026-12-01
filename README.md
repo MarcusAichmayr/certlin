@@ -21,10 +21,10 @@ The package [elementary_vectors](https://github.com/MarcusAichmayr/elementary_ve
 
 ### Install from GitHub (recommended)
 
-To install the latest development version on a system where Sage
-was built from source or installed from official packages, run:
+To install the latest development version, activate the environment of your
+Sage installation (for example with `conda activate sage`) and run:
 
-    sage -pip install git+https://github.com/MarcusAichmayr/certlin.git
+    pip install git+https://github.com/MarcusAichmayr/certlin.git
 
 ### Install from PyPI (recommended)
 

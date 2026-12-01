@@ -1,10 +1,10 @@
 .PHONY: install test doc doc-pdf
 
 install:
-	sage -pip install --upgrade .
+	python3 -m pip install --upgrade .
 
 test:
-	PYTHONPATH=. sage -t certlin/
+	PYTHONPATH=. python3 -m sage.doctest certlin/
 
 doc:
 	cd docs && make html
