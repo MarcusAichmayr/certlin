@@ -13,6 +13,7 @@ Utility functions
 #  http://www.gnu.org/licenses/                                             #
 #############################################################################
 
+from itertools import combinations
 from typing import Iterator
 
 from sage.combinat.combination import Combinations
@@ -90,9 +91,21 @@ class CombinationsIncluding(SageObject):
         [[0, 2], [1, 2], [2, 3]]
         sage: list(reversed(C))
         [[2, 3], [1, 2], [0, 2]]
+
+    TESTS:
+
+    Reverse iteration gives the combinations in reverse order::
+
+        sage: all(
+        ....:     list(reversed(CombinationsIncluding(n, k, [i]))) == list(CombinationsIncluding(n, k, [i]))[::-1]
+        ....:     for n in range(1, 8) for k in range(1, n + 2) for i in [0, n - 1]
+        ....: )
+        True
     """
     def __init__(self, n: int, k: int, elements: list):
-        self.combinations = Combinations(set(range(n)) - set(elements), k - len(elements))
+        self._remaining = list(set(range(n)) - set(elements))
+        self._size = k - len(elements)
+        self.combinations = Combinations(self._remaining, self._size)
         if elements is None:
             self.elements = []
         else:
@@ -103,8 +116,16 @@ class CombinationsIncluding(SageObject):
             yield sorted(list(self.elements) + combination)
 
     def __reversed__(self) -> Iterator[list]:
-        for combination in reversed(self.combinations):
-            yield sorted(list(self.elements) + combination)
+        r"""
+        Iterate in reverse order.
+
+        The reverse order of the combinations is the order of their complements.
+        """
+        if not 0 <= self._size <= len(self._remaining):
+            return
+        remaining = set(self._remaining)
+        for complement in combinations(self._remaining, len(self._remaining) - self._size):
+            yield sorted(list(self.elements) + list(remaining.difference(complement)))
 
     def random_element(self) -> list:
         return sorted(list(self.elements) + self.combinations.random_element())
