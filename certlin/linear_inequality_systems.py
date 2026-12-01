@@ -26,7 +26,7 @@ from time import monotonic
 
 from sage.combinat.combination import Combinations
 from sage.matrix.constructor import Matrix, zero_matrix
-from sage.misc.prandom import choice
+from sage.misc.prandom import choice, sample
 from sage.modules.free_module_element import vector, zero_vector
 from sage.rings.infinity import Infinity
 from sage.structure.sage_object import SageObject
@@ -804,7 +804,8 @@ class HomogeneousSystem(LinearInequalitySystem):
                 raise ProcessStoppedError("Process was stopped because another process found a certificate for nonexistence.")
             if iteration_limit != -1 and iteration > iteration_limit:
                 raise MaxIterationsReachedError("Maximum number of iterations reached. A solution may not exist.")
-            K = Combinations(set(range(n)) - {choice(list_strict)}, r - 1).random_element()
+            i = choice(list_strict)
+            K = sorted(sample([j for j in range(n) if j != i], r - 1))
             if frozenset(K) in considered_K:
                 continue
             considered_K.add(frozenset(K))
