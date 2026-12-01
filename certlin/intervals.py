@@ -479,7 +479,22 @@ class Intervals(SageObject):
         self.intervals = intervals
 
     def __contains__(self, iterable) -> bool:
-        return all(entry in interval for entry, interval in zip(iterable, self.intervals))
+        r"""
+        Return whether each entry lies in the corresponding interval.
+
+        TESTS::
+
+            sage: from certlin import *
+            sage: I = Intervals([Interval(0, 1), Interval(5, 6)])
+            sage: vector([0, 5]) in I
+            True
+            sage: vector([0]) in I
+            False
+            sage: vector([0, 5, 7]) in I
+            False
+        """
+        entries = list(iterable)
+        return len(entries) == len(self.intervals) and all(entry in interval for entry, interval in zip(entries, self.intervals))
 
     def __len__(self) -> int:
         return len(self.intervals)
@@ -610,6 +625,17 @@ class Intervals(SageObject):
             [0, 1) x [-5, 2) x [0, +oo)
             sage: Intervals.from_bounds([0, -5, 0], [1, 2, +oo], [True, False, True], [True, True, False])
             [0, 1] x (-5, 2] x [0, +oo)
+
+        TESTS::
+
+            sage: Intervals.from_bounds([0, 1, 2], [1, 2])
+            Traceback (most recent call last):
+            ...
+            ValueError: Numbers of lower bounds, upper bounds and closedness flags must agree.
+            sage: Intervals.from_bounds([0, 1], [1, 2], [True], [True, False])
+            Traceback (most recent call last):
+            ...
+            ValueError: Numbers of lower bounds, upper bounds and closedness flags must agree.
         """
         length = len(lower)
         if lower_closed is True:
@@ -622,4 +648,6 @@ class Intervals(SageObject):
         elif upper_closed is False:
             upper_closed = [False] * length
 
+        if not len(upper) == len(lower_closed) == len(upper_closed) == length:
+            raise ValueError("Numbers of lower bounds, upper bounds and closedness flags must agree.")
         return cls([Interval(*bounds) for bounds in zip(lower, upper, lower_closed, upper_closed)])
