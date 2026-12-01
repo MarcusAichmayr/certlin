@@ -36,8 +36,6 @@ jobs:
         run: sudo apt-get update && sudo apt-get install sagemath
       - name: Install required package elementary_vectors
         run: sage -pip install git+https://github.com/MarcusAichmayr/elementary_vectors.git
-      - name: Install required package sign_vectors
-        run: sage -pip install git+https://github.com/MarcusAichmayr/sign_vectors.git
       - name: Install package
         run: make install
       - name: Run doctests
