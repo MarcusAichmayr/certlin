@@ -34,6 +34,7 @@ setup(
         "vectors",
     ],
     packages=["certlin",],
+    python_requires=">=3.9",
     install_requires=["elementary_vectors>=2.4"],
     extras_require={
         "passagemath": [
