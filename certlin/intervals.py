@@ -75,29 +75,45 @@ class Interval(SageObject):
         (a, 1)
         sage: I.an_element()
         1/2*a + 1/2
+
+    TESTS:
+
+    All empty intervals are equal::
+
+        sage: Interval(oo, oo)
+        {}
+        sage: Interval(oo, oo) == Interval.empty()
+        True
+        sage: Interval(-oo, -oo).is_open()
+        True
     """
     def __init__(self, lower, upper, lower_closed: bool = True, upper_closed: bool = True) -> None:
         if lower > upper:
             raise ValueError("The lower bound must be less than or equal to the upper bound.")
 
-        equal = bool(lower == upper)
-        if equal and (not lower_closed or not upper_closed):
+        lower_infinite = bool(lower == minus_infinity)
+        upper_infinite = bool(upper == Infinity)
+        if lower_infinite:
+            lower_closed = False
+        if upper_infinite:
+            upper_closed = False
+
+        empty = bool(lower == upper) and (not lower_closed or not upper_closed)
+        if empty:
             lower = 0
             upper = 0
             lower_closed = False
             upper_closed = False
+            lower_infinite = False
+            upper_infinite = False
 
         self.lower = lower
         self.upper = upper
-        self._lower_infinite = bool(lower == minus_infinity)
-        self._upper_infinite = bool(upper == Infinity)
-        if self._lower_infinite:
-            lower_closed = False
-        if self._upper_infinite:
-            upper_closed = False
         self.lower_closed = lower_closed
         self.upper_closed = upper_closed
-        self._empty = equal and (not lower_closed or not upper_closed)
+        self._lower_infinite = lower_infinite
+        self._upper_infinite = upper_infinite
+        self._empty = empty
 
     def __contains__(self, value) -> bool:
         if self.lower_closed and value == self.lower:
