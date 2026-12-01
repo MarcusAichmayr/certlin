@@ -157,7 +157,7 @@ man_pages = [
 #  dir menu entry, description, category)
 texinfo_documents = [
     (master_doc, 'certlin', u'certlin Documentation',
-     author, 'certlin', 'One line description of project.',
+     author, 'certlin', 'SageMath package for linear inequality systems and certifying (un)solvability',
      'Miscellaneous'),
 ]
 
