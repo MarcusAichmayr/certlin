@@ -70,8 +70,15 @@ def solve_without_division(matrix: Matrix, rhs: vector) -> vector:
         Traceback (most recent call last):
         ...
         ValueError: No solution exists. There is no circuit with nonzero last component.
+
+    A matrix without rows works, too::
+
+        sage: solve_without_division(matrix(0, 2), vector([]))
+        (0, 0)
+        sage: solve_without_division(matrix(0, 0), vector([]))
+        ()
     """
-    for circuit in circuit_generator(Matrix.block([[matrix, Matrix.column(rhs)]]), reverse=True):
+    for circuit in circuit_generator(Matrix.block([[matrix, rhs.column()]]), reverse=True):
         if circuit[-1] != 0:
             return -sign(circuit[-1]) * circuit[:-1]
     raise ValueError("No solution exists. There is no circuit with nonzero last component.")

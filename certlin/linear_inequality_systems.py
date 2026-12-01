@@ -905,6 +905,13 @@ class InhomogeneousSystem(LinearInequalitySystem):
         [-1]  x <  -1
         sage: S.certify_unsolvability()
         (-1, -1)
+
+    A system without inequalities::
+
+        sage: S = InhomogeneousSystem(matrix(0, 2), matrix(0, 2), vector([]), vector([]))
+        sage: S
+        sage: S.certify()
+        (True, (0, 0))
     """
     def __init__(self, matrix_strict: Matrix, matrix_nonstrict: Matrix, vector_strict: vector, vector_nonstrict: vector) -> None:
         super().__init__(Matrix.block([[matrix_strict], [matrix_nonstrict]], subdivide=False), None)
@@ -915,7 +922,7 @@ class InhomogeneousSystem(LinearInequalitySystem):
 
     def _repr_(self) -> str:
         lines = []
-        rhs_len = max(len(str(interval.supremum())) for interval in self.intervals)
+        rhs_len = max((len(str(interval.supremum())) for interval in self.intervals), default=0)
         for pos, (row_str, interval) in enumerate(zip(str(self.matrix).splitlines(), self.intervals)):
             if pos < self._matrix_strict.nrows():
                 # right align right hand side
