@@ -177,7 +177,14 @@ class LinearInequalitySystem(SageObject):
             raise ValueError("Matrix row count and number of intervals must agree.")
         self._matrix = matrix
         self._intervals = intervals
-        self._evs = CircuitEnumerator(self.matrix.T)
+        self._circuit_enumerator = None
+
+    @property
+    def _evs(self) -> CircuitEnumerator:
+        r"""Return the circuit enumerator of the transposed matrix. It is created when it is needed for the first time."""
+        if self._circuit_enumerator is None:
+            self._circuit_enumerator = CircuitEnumerator(self.matrix.T)
+        return self._circuit_enumerator
 
     def _repr_(self) -> str:
         return "\n".join(
@@ -301,10 +308,15 @@ class LinearInequalitySystem(SageObject):
             (False, (0, 1, 0, -1))
             sage: S.with_intervals(Intervals.from_bounds([2, 5, 0, -oo], [5, 5, 8, 5])).certify()
             (True, (3, 5))
+
+        The copy shares the circuit enumerator, so computed minors are reused::
+
+            sage: S.with_intervals(I)._evs is S._evs
+            True
         """
         system = LinearInequalitySystem(self.matrix, intervals)
         if self.__class__ is LinearInequalitySystem:
-            system._evs = self._evs
+            system._circuit_enumerator = self._evs
         return system
 
     def _evs_generator(self, kernel: bool = True, random: bool = False, reverse: bool = False) -> Iterator[vector]:
