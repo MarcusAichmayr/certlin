@@ -17,4 +17,5 @@ from .linear_inequality_systems import (
     LinearInequalitySystem,
     InhomogeneousSystem,
     HomogeneousSystem,
+    MaxIterationsReachedError,
 )

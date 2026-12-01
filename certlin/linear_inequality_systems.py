@@ -989,7 +989,19 @@ class InhomogeneousSystem(LinearInequalitySystem):
 
 
 class MaxIterationsReachedError(Exception):
-    """Raised when the maximum number of iterations is reached."""
+    r"""
+    Raised when the maximum number of iterations is reached.
+
+    EXAMPLES::
+
+        sage: from certlin import HomogeneousSystem, MaxIterationsReachedError
+        sage: S = HomogeneousSystem(identity_matrix(3), zero_matrix(0, 3), zero_matrix(0, 3))
+        sage: try:
+        ....:     S.find_solution(iteration_limit=2)
+        ....: except MaxIterationsReachedError:
+        ....:     print("The iteration limit was reached.")
+        The iteration limit was reached.
+    """
 
 
 class ProcessStoppedError(Exception):
