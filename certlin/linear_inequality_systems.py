@@ -534,7 +534,9 @@ class LinearInequalitySystem(SageObject):
         Return a boolean and a certificate for solvability without starting processes.
 
         Each of the two searches runs for at most ``seconds``.
-        If none of them succeeds in this time, ``None`` is returned.
+        If a search ends without a certificate, it has checked all candidates.
+        Then the answer is known, and the other search runs to the end.
+        If neither happens in this time, ``None`` is returned.
 
         TESTS::
 
@@ -546,14 +548,44 @@ class LinearInequalitySystem(SageObject):
             (True, (2, 5))
             sage: S._certify_sequential(random=False, iteration_limit=-1, seconds=0) is None
             True
+
+        Here, no circuit can certify nonexistence, so the search for a solution runs to the end::
+
+            sage: S = LinearInequalitySystem(identity_matrix(2), Intervals.from_bounds([1, 2], [3, 4]))
+            sage: S._certify_sequential(random=False, iteration_limit=-1, seconds=0)
+            (True, (3, 4))
+            sage: S._certify_sequential(random=False, iteration_limit=1, seconds=0)
+            Traceback (most recent call last):
+            ...
+            MaxIterationsReachedError: Maximum number of iterations reached. A solution exists.
+
+        Here, there is no cocircuit for a solution, so the search for a certificate of nonexistence runs to the end::
+
+            sage: S = HomogeneousSystem(zero_matrix(1, 2), zero_matrix(0, 2), zero_matrix(0, 2))
+            sage: S._certify_sequential(random=False, iteration_limit=-1, seconds=0)
+            (False, (1))
+            sage: S._certify_sequential(random=False, iteration_limit=0, seconds=0)
+            Traceback (most recent call last):
+            ...
+            MaxIterationsReachedError: Maximum number of iterations reached. No solution exists.
         """
         try:
             return (False, self._certify_unsolvability(random=random, reverse=True, iteration_limit=iteration_limit, stop_event=_Deadline(seconds)))
-        except (ValueError, MaxIterationsReachedError, ProcessStoppedError):
+        except ValueError:
+            try:
+                return (True, self._find_solution(random=random, iteration_limit=iteration_limit, stop_event=None))
+            except MaxIterationsReachedError:
+                raise MaxIterationsReachedError("Maximum number of iterations reached. A solution exists.") from None
+        except (MaxIterationsReachedError, ProcessStoppedError):
             pass
         try:
             return (True, self._find_solution(random=random, iteration_limit=iteration_limit, stop_event=_Deadline(seconds)))
-        except (ValueError, MaxIterationsReachedError, ProcessStoppedError):
+        except ValueError:
+            try:
+                return (False, self._certify_unsolvability(random=random, reverse=True, iteration_limit=iteration_limit, stop_event=None))
+            except MaxIterationsReachedError:
+                raise MaxIterationsReachedError("Maximum number of iterations reached. No solution exists.") from None
+        except (MaxIterationsReachedError, ProcessStoppedError):
             pass
         return None
 
