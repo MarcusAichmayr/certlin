@@ -15,9 +15,8 @@ Intervals
 
 from __future__ import annotations
 
-from random import getrandbits
-
 from sage.functions.other import floor, ceil
+from sage.misc.prandom import getrandbits
 from sage.rings.continued_fraction import continued_fraction
 from sage.rings.infinity import minus_infinity, Infinity
 from sage.rings.rational_field import QQ
@@ -582,6 +581,16 @@ class Intervals(SageObject):
             sage: from certlin import *
             sage: Intervals.random(3) # random
             [0, +oo) x (-5, 2) x (0, 1]
+
+        TESTS:
+
+        The result is determined by the random seed of Sage::
+
+            sage: set_random_seed(1)
+            sage: I = Intervals.random(10)
+            sage: set_random_seed(1)
+            sage: I == Intervals.random(10)
+            True
         """
         return cls([Interval.random(ring) for _ in range(length)])
 
