@@ -113,10 +113,7 @@ class CombinationsIncluding(SageObject):
         self._remaining = list(set(range(n)) - set(elements))
         self._size = k - len(elements)
         self.combinations = Combinations(self._remaining, self._size)
-        if elements is None:
-            self.elements = []
-        else:
-            self.elements = elements
+        self.elements = elements
 
     def __iter__(self) -> Iterator[list]:
         for combination in self.combinations:
