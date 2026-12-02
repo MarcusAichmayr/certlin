@@ -260,6 +260,52 @@ class LinearInequalitySystem(SageObject):
         """
         return self.matrix * x in self.intervals
 
+    def is_certificate_of_unsolvability(self, y: vector) -> bool:
+        r"""
+        Check if a vector certifies that the system has no solution.
+
+        A vector :math:`y` certifies this if :math:`y^T M = 0` for the matrix :math:`M` of the system
+        and if :math:`y^T z \neq 0` for each :math:`z` in the intervals :math:`I`.
+        Then no :math:`x` satisfies :math:`M x \in I` since :math:`y^T M x = 0`.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: y = T.certify_unsolvability()
+            sage: y
+            (-1, 2, 1)
+            sage: T.is_certificate_of_unsolvability(y)
+            True
+
+        Here, :math:`y^T z \neq 0` holds for all :math:`z` in the intervals, but :math:`y^T M \neq 0`::
+
+            sage: T.is_certificate_of_unsolvability(vector([0, 1, 0]))
+            False
+
+        A system with a solution has no such certificate::
+
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.is_certificate_of_unsolvability(vector([1, 0]))
+            False
+
+        TESTS:
+
+        Certificates of homogeneous and inhomogeneous systems are checked as well::
+
+            sage: H = HomogeneousSystem(zero_matrix(1, 2), zero_matrix(0, 2), zero_matrix(0, 2))
+            sage: H.certify()
+            (False, (1))
+            sage: H.is_certificate_of_unsolvability(vector([1]))
+            True
+            sage: I = InhomogeneousSystem(matrix([[-1, -1]]), matrix([[1, 0], [1, 1]]), vector([0]), vector([1, 0]))
+            sage: I.certify()
+            (False, (1, 0, 1))
+            sage: I.is_certificate_of_unsolvability(vector([1, 0, 1]))
+            True
+        """
+        return y * self.matrix == 0 and not self._exists_orthogonal_vector(y)
+
     def to_homogeneous(self) -> HomogeneousSystem:
         r"""
         Return the equivalent homogeneous system.
@@ -482,6 +528,7 @@ class LinearInequalitySystem(SageObject):
 
             * :meth:`certify`
             * :meth:`certify_unsolvability_random`
+            * :meth:`is_certificate_of_unsolvability`
 
         EXAMPLES:
 
@@ -669,6 +716,7 @@ class LinearInequalitySystem(SageObject):
             * :meth:`certify_unsolvability_random`
             * :meth:`find_solution`
             * :meth:`find_solution_random`
+            * :meth:`is_certificate_of_unsolvability`
 
         EXAMPLES::
 
@@ -684,6 +732,19 @@ class LinearInequalitySystem(SageObject):
 
             sage: S.certify(random=True)[0], T.certify(random=True)[0]
             (True, False)
+
+        TESTS:
+
+        The results for random systems are checked::
+
+            sage: def is_correct(S, random):
+            ....:     exists, certificate = S.certify(random=random)
+            ....:     if exists:
+            ....:         return S.is_solution(certificate)
+            ....:     return S.is_certificate_of_unsolvability(certificate)
+            sage: all(is_correct(LinearInequalitySystem(random_matrix(ZZ, 4, 2), Intervals.random(4)), random)
+            ....:     for _ in range(20) for random in [False, True])
+            True
         """
         result = self._certify_sequential(random=random, iteration_limit=iteration_limit)
         if result is not None:
