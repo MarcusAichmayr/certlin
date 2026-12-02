@@ -197,12 +197,36 @@ class LinearInequalitySystem(SageObject):
 
     @property
     def matrix(self) -> Matrix:
-        r"""Return the corresponding matrix."""
+        r"""
+        Return the corresponding matrix.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.matrix
+            [1 2]
+            [0 1]
+        """
         return self._matrix
 
     @property
     def intervals(self) -> Intervals:
-        r"""Return the corresponding intervals."""
+        r"""
+        Return the corresponding intervals.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.intervals
+            [0, 3] x [1, +oo)
+
+        For homogeneous and inhomogeneous systems, the intervals are determined by the system::
+
+            sage: HomogeneousSystem(matrix([[1, 0]]), matrix([[0, 1]]), zero_matrix(0, 2)).intervals
+            (0, +oo) x [0, +oo)
+        """
         if self._intervals is None:
             self._intervals = self._compute_intervals()
         return self._intervals
@@ -211,11 +235,34 @@ class LinearInequalitySystem(SageObject):
         raise NotImplementedError("This method should be implemented in subclasses.")
 
     def is_solution(self, x: vector) -> bool:
-        r"""Check if a vector is a solution of the system."""
+        r"""
+        Check if a vector is a solution of the system.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.is_solution(vector([1, 1]))
+            True
+            sage: S.is_solution(vector([2, 1]))
+            False
+        """
         return self.matrix * x in self.intervals
 
     def to_homogeneous(self) -> HomogeneousSystem:
-        r"""Return the equivalent homogeneous system."""
+        r"""
+        Return the equivalent homogeneous system.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.to_homogeneous()
+            [ 0  0 -1]  x >  0
+            [-1 -2  0]  x >= 0
+            [ 1  2 -3]  x >= 0
+            [ 0 -1  1]  x >= 0
+        """
         matrix1_list = []
         matrix2_list = []
         matrix3_list = []
@@ -249,7 +296,18 @@ class LinearInequalitySystem(SageObject):
         )
 
     def to_inhomogeneous(self) -> InhomogeneousSystem:
-        r"""Return the equivalent inhomogeneous system."""
+        r"""
+        Return the equivalent inhomogeneous system.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.to_inhomogeneous()
+            [-1 -2]  x <=  0
+            [ 1  2]  x <=  3
+            [ 0 -1]  x <= -1
+        """
         matrix_strict_list = []
         matrix_nonstrict_list = []
         vector_strict_list = []
@@ -283,7 +341,27 @@ class LinearInequalitySystem(SageObject):
         )
 
     def dual(self) -> LinearInequalitySystem:
-        r"""Return the dual linear inequality system."""
+        r"""
+        Return the dual linear inequality system.
+
+        The dual system has a solution if and only if this system has none.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.dual()
+            [ 0  0  0  1]  x >  0
+            [ 1  0  0  0]  x >= 0
+            [ 0  1  0  0]  x >= 0
+            [ 0  0  1  0]  x >= 0
+            [ 0  0  0  1]  x >= 0
+            [-1  1  0  0]  x =  0
+            [-2  2 -1  0]  x =  0
+            [ 0 -3  1 -1]  x =  0
+            sage: S.certify()[0], S.dual().certify()[0]
+            (True, False)
+        """
         return self.to_inhomogeneous().dual()
 
     def with_intervals(self, intervals: Intervals) -> LinearInequalitySystem:
