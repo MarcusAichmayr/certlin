@@ -16,6 +16,10 @@ url: "https://pypi.org/project/certlin/"
 
 identifiers:
   - type: doi
+    value: 10.5281/zenodo.21323128
+    description: "All versions (concept DOI)"
+  - type: doi
     value: 10.5281/zenodo.24758045
+    description: "Version 1.5"
 
 license: "GPL-3.0-or-later"
