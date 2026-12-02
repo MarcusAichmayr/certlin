@@ -186,11 +186,42 @@ class Interval(SageObject):
         return hash((self.lower, self.upper, self.lower_closed, self.upper_closed))
 
     def is_empty(self) -> bool:
-        r"""Return whether the interval is empty."""
+        r"""
+        Return whether the interval is empty.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Interval(0, 1).is_empty()
+            False
+            sage: Interval(0, 0).is_empty()
+            False
+            sage: Interval(0, 0, False, True).is_empty()
+            True
+        """
         return self._empty
 
     def is_open(self) -> bool:
-        r"""Return whether the interval is open."""
+        r"""
+        Return whether the interval is open.
+
+        An interval is open if it contains none of its finite bounds.
+        The empty interval is open, too.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Interval(0, 1, False, False).is_open()
+            True
+            sage: Interval(0, 1, False, True).is_open()
+            False
+            sage: Interval(0, oo, False, False).is_open()
+            True
+            sage: Interval(-oo, oo).is_open()
+            True
+            sage: Interval.empty().is_open()
+            True
+        """
         return self.lower_closed == self.upper_closed == False
 
     def is_closed(self) -> bool:
@@ -219,7 +250,19 @@ class Interval(SageObject):
         return bool((self.lower_closed or self._lower_infinite) and (self.upper_closed or self._upper_infinite))
 
     def is_unbounded(self) -> bool:
-        r"""Return whether the interval is unbounded."""
+        r"""
+        Return whether the interval is unbounded.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Interval(0, 1).is_unbounded()
+            False
+            sage: Interval(0, oo).is_unbounded()
+            True
+            sage: Interval(-oo, 0).is_unbounded()
+            True
+        """
         return self._is_lower_infinite() or self._is_upper_infinite()
 
     def _is_lower_infinite(self) -> bool:
@@ -229,7 +272,19 @@ class Interval(SageObject):
         return self._upper_infinite
 
     def is_bounded(self) -> bool:
-        r"""Return whether the interval is bounded."""
+        r"""
+        Return whether the interval is bounded.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Interval(0, 1).is_bounded()
+            True
+            sage: Interval(0, oo).is_bounded()
+            False
+            sage: Interval.empty().is_bounded()
+            True
+        """
         return not self.is_unbounded()
 
     def is_pointed(self) -> bool:
@@ -591,40 +646,116 @@ class Intervals(SageObject):
         return hash(tuple(self.intervals))
 
     def is_empty(self) -> bool:
-        r"""Return whether the intervals are empty."""
+        r"""
+        Return whether the intervals are empty.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1), Interval(2, 3)]).is_empty()
+            False
+            sage: Intervals([Interval(0, 1), Interval(2, 2, False, False)]).is_empty()
+            True
+        """
         if len(self) == 0:
             return True
         return any(interval.is_empty() for interval in self.intervals)
 
     def is_open(self) -> bool:
-        r"""Return whether all intervals are open."""
+        r"""
+        Return whether all intervals are open.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1, False, False), Interval(0, oo, False, False)]).is_open()
+            True
+            sage: Intervals([Interval(0, 1, False, False), Interval(0, oo)]).is_open()
+            False
+        """
         return all(interval.is_open() for interval in self.intervals)
 
     def is_closed(self) -> bool:
-        r"""Return whether all intervals are closed."""
+        r"""
+        Return whether all intervals are closed.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1), Interval(0, oo)]).is_closed()
+            True
+            sage: Intervals([Interval(0, 1), Interval(0, 1, False, True)]).is_closed()
+            False
+        """
         return all(interval.is_closed() for interval in self.intervals)
 
     def is_unbounded(self) -> bool:
-        r"""Return whether any interval is unbounded."""
+        r"""
+        Return whether any interval is unbounded.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1), Interval(0, oo)]).is_unbounded()
+            True
+            sage: Intervals([Interval(0, 1), Interval(-1, 1)]).is_unbounded()
+            False
+        """
         return any(interval.is_unbounded() for interval in self.intervals)
 
     def is_bounded(self) -> bool:
-        r"""Return whether all intervals are bounded."""
+        r"""
+        Return whether all intervals are bounded.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1), Interval(-1, 1)]).is_bounded()
+            True
+            sage: Intervals([Interval(0, 1), Interval(0, oo)]).is_bounded()
+            False
+        """
         return not self.is_unbounded()
 
     def is_pointed(self) -> bool:
-        r"""Return whether all intervals are pointed."""
+        r"""
+        Return whether all intervals are pointed.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 0), Interval(1, 1)]).is_pointed()
+            True
+            sage: Intervals([Interval(0, 0), Interval(0, 1)]).is_pointed()
+            False
+        """
         return all(interval.is_pointed() for interval in self.intervals)
 
     def __bool__(self) -> bool:
         return not self.is_empty()
 
     def an_element(self):
-        r"""Return an element from each interval."""
+        r"""
+        Return an element from each interval.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(0, 1), Interval(2, oo, False, False)]).an_element()
+            [0, 3]
+        """
         return [interval.an_element() for interval in self.intervals]
 
     def simplest_element(self):
-        r"""Return the simplest element from each interval."""
+        r"""
+        Return the simplest element from each interval.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: Intervals([Interval(1/3, 1/2), Interval(-oo, -3/2, False, False)]).simplest_element()
+            [1/2, -2]
+        """
         return [interval.simplest_element() for interval in self.intervals]
 
     def __iter__(self):
