@@ -21,7 +21,8 @@ from __future__ import annotations
 from typing import Iterator
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from multiprocessing import Event
+from multiprocessing import get_context
+import sys
 from time import monotonic
 
 from sage.combinat.combination import Combinations
@@ -764,8 +765,11 @@ class LinearInequalitySystem(SageObject):
             sage: S.with_intervals(Intervals.from_bounds([2, 6, 0, -oo], [5, oo, 8, 5]))._certify_parallel(random=False, iteration_limit=-1)
             (False, (0, 1, 0, -1))
         """
-        stop_event = Event()
-        with ProcessPoolExecutor(max_workers=2, initializer=_initialize_worker, initargs=(stop_event,)) as executor:
+        # Forked workers start fast since they do not import Sage again.
+        # On Linux, Python 3.14 uses "forkserver" by default.
+        context = get_context("fork") if sys.platform.startswith("linux") else get_context()
+        stop_event = context.Event()
+        with ProcessPoolExecutor(max_workers=2, mp_context=context, initializer=_initialize_worker, initargs=(stop_event,)) as executor:
             futures = {
                 executor.submit(_run_in_worker, self._certify_unsolvability, random=random, reverse=True, iteration_limit=iteration_limit): False,
                 executor.submit(_run_in_worker, self._find_solution, random=random, iteration_limit=iteration_limit): True,
