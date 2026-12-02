@@ -9,7 +9,7 @@ def readfile(filename):
 
 setup(
     name="certlin",
-    version="1.4",
+    version="1.5",
     description="SageMath package for linear inequality systems and certifying (un)solvability",
     long_description=readfile("README.md"),
     long_description_content_type="text/markdown",
@@ -35,7 +35,7 @@ setup(
     ],
     packages=["certlin",],
     python_requires=">=3.9",
-    install_requires=["elementary_vectors>=2.4"],
+    install_requires=["elementary_vectors>=2.5"],
     extras_require={
         "passagemath": [
             "passagemath-symbolics",
