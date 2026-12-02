@@ -180,8 +180,15 @@ class LinearInequalitySystem(SageObject):
         [0, 3] x [1, +oo)
         sage: S.is_solution(vector([1, 1]))
         True
+
+    The intervals are required::
+
+        sage: LinearInequalitySystem(matrix([[1, 2]]))
+        Traceback (most recent call last):
+        ...
+        TypeError: ...missing 1 required positional argument: 'intervals'
     """
-    def __init__(self, matrix: Matrix, intervals: Intervals = None) -> None:
+    def __init__(self, matrix: Matrix, intervals: Intervals) -> None:
         if intervals is not None and not isinstance(intervals, Intervals):
             intervals = Intervals(list(intervals))
         if intervals is not None and matrix.nrows() != len(intervals):
@@ -1219,8 +1226,17 @@ class InhomogeneousSystem(LinearInequalitySystem):
         sage: S
         sage: S.certify()
         (True, (0, 0))
+
+    The right-hand sides must fit the matrices::
+
+        sage: InhomogeneousSystem(matrix([[1, 0], [0, 1]]), matrix(0, 2), vector([1]), vector([]))
+        Traceback (most recent call last):
+        ...
+        ValueError: Matrix row counts and lengths of the right-hand sides must agree.
     """
     def __init__(self, matrix_strict: Matrix, matrix_nonstrict: Matrix, vector_strict: vector, vector_nonstrict: vector) -> None:
+        if matrix_strict.nrows() != len(vector_strict) or matrix_nonstrict.nrows() != len(vector_nonstrict):
+            raise ValueError("Matrix row counts and lengths of the right-hand sides must agree.")
         super().__init__(Matrix.block([[matrix_strict], [matrix_nonstrict]], subdivide=False), None)
         self._matrix_strict = matrix_strict
         self._matrix_nonstrict = matrix_nonstrict
