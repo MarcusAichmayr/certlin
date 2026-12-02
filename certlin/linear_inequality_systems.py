@@ -471,6 +471,20 @@ class LinearInequalitySystem(SageObject):
 
             * :meth:`certify`
             * :meth:`certify_unsolvability_random`
+
+        EXAMPLES:
+
+        This system has no solution since :math:`x_1 \geq 0` and :math:`x_2 \geq 2` imply :math:`x_1 + 2 x_2 \geq 4`::
+
+            sage: from certlin import *
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: T.certify_unsolvability()
+            (-1, 2, 1)
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.certify_unsolvability()
+            Traceback (most recent call last):
+            ...
+            ValueError: A solution exists.
         """
         return self._certify_unsolvability(random=False, reverse=True, iteration_limit=iteration_limit, stop_event=None)
 
@@ -496,6 +510,21 @@ class LinearInequalitySystem(SageObject):
 
             * :meth:`certify`
             * :meth:`certify_unsolvability`
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: T.certify_unsolvability_random() # random
+            (-1, 2, 1)
+
+        For a system with a solution, the iteration limit is reached::
+
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.certify_unsolvability_random(iteration_limit=100)
+            Traceback (most recent call last):
+            ...
+            MaxIterationsReachedError: Maximum number of iterations reached. A solution might exist.
         """
         return self._certify_unsolvability(random=True, reverse=False, iteration_limit=iteration_limit, stop_event=None)
 
@@ -544,6 +573,18 @@ class LinearInequalitySystem(SageObject):
 
             * :meth:`certify`
             * :meth:`find_solution_random`
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.find_solution()
+            (1, 1)
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: T.find_solution()
+            Traceback (most recent call last):
+            ...
+            ValueError: No solution exists. There is no nonnegative cocircuit with positive component 0.
         """
         return self._find_solution(random=False, iteration_limit=iteration_limit, stop_event=None)
 
@@ -570,6 +611,22 @@ class LinearInequalitySystem(SageObject):
 
             * :meth:`certify`
             * :meth:`find_solution`
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: x = S.find_solution_random()
+            sage: S.is_solution(x)
+            True
+
+        For a system without solution, the iteration limit is reached::
+
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: T.find_solution_random(iteration_limit=100)
+            Traceback (most recent call last):
+            ...
+            MaxIterationsReachedError: Maximum number of iterations reached. A solution may not exist.
         """
         return self._find_solution(random=True, iteration_limit=iteration_limit, stop_event=None)
 
@@ -601,6 +658,21 @@ class LinearInequalitySystem(SageObject):
             * :meth:`certify_unsolvability_random`
             * :meth:`find_solution`
             * :meth:`find_solution_random`
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), Intervals.from_bounds([0, 1], [3, oo]))
+            sage: S.certify()
+            (True, (1, 1))
+            sage: T = LinearInequalitySystem(matrix([[1, 2], [0, 1], [1, 0]]), Intervals.from_bounds([0, 2, 0], [3, oo, oo]))
+            sage: T.certify()
+            (False, (-1, 2, 1))
+
+        With random circuits, the certificates may differ, but the answers are the same::
+
+            sage: S.certify(random=True)[0], T.certify(random=True)[0]
+            (True, False)
         """
         result = self._certify_sequential(random=random, iteration_limit=iteration_limit)
         if result is not None:
