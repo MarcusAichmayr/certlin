@@ -171,8 +171,18 @@ class LinearInequalitySystem(SageObject):
         [ 1  0]  x <= 1
         sage: S.dual().certify()
         (True, (0, 0, 1, 0))
+
+    The intervals can also be given as a list::
+
+        sage: S = LinearInequalitySystem(matrix([[1, 2], [0, 1]]), [Interval(0, 3), Interval(1, oo)])
+        sage: S.intervals
+        [0, 3] x [1, +oo)
+        sage: S.is_solution(vector([1, 1]))
+        True
     """
     def __init__(self, matrix: Matrix, intervals: Intervals = None) -> None:
+        if intervals is not None and not isinstance(intervals, Intervals):
+            intervals = Intervals(list(intervals))
         if intervals is not None and matrix.nrows() != len(intervals):
             raise ValueError("Matrix row count and number of intervals must agree.")
         self._matrix = matrix
