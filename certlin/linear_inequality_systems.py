@@ -896,10 +896,41 @@ class HomogeneousSystem(LinearInequalitySystem):
         ])
 
     def to_homogeneous(self) -> HomogeneousSystem:
+        r"""
+        Return this system since it is already homogeneous.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = HomogeneousSystem(matrix([[1, 1]]), identity_matrix(2), zero_matrix(0, 2))
+            sage: S.to_homogeneous() is S
+            True
+        """
         return self
 
     def without_equalities(self) -> HomogeneousSystem:
-        r"""Return an equivalent homogeneous system without equalities."""
+        r"""
+        Return an equivalent homogeneous system without equalities.
+
+        The variables of the new system are the coordinates
+        with respect to a basis of the kernel of the equalities.
+
+        EXAMPLES:
+
+        Here, the equality is :math:`x_1 = x_2`, and the new variable :math:`y` gives :math:`x = (y, y)`::
+
+            sage: from certlin import *
+            sage: S = HomogeneousSystem(matrix([[1, 1]]), identity_matrix(2), matrix([[-1, 1]]))
+            sage: S
+            [ 1  1]  x >  0
+            [ 1  0]  x >= 0
+            [ 0  1]  x >= 0
+            [-1  1]  x =  0
+            sage: S.without_equalities()
+            [2]  x >  0
+            [1]  x >= 0
+            [1]  x >= 0
+        """
         kernel_matrix = self.matrix[self._length_strict + self._length_nonstrict:, :].right_kernel_matrix().T
         return HomogeneousSystem(
             self.matrix[:self._length_strict, :] * kernel_matrix,
@@ -908,6 +939,25 @@ class HomogeneousSystem(LinearInequalitySystem):
         )
 
     def dual(self) -> HomogeneousSystem:
+        r"""
+        Return the dual system.
+
+        The dual system has a solution if and only if this system has none.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = HomogeneousSystem(matrix([[1, 1]]), identity_matrix(2), zero_matrix(0, 2))
+            sage: S.dual()
+            [1 0 0]  x >  0
+            [1 0 0]  x >= 0
+            [0 1 0]  x >= 0
+            [0 0 1]  x >= 0
+            [1 1 0]  x =  0
+            [1 0 1]  x =  0
+            sage: S.certify()[0], S.dual().certify()[0]
+            (True, False)
+        """
         return HomogeneousSystem(
             Matrix.block([[Matrix.ones(1, self._length_strict), Matrix.zero(1, self._length_nonstrict), Matrix.zero(1, self._length_zero)]], subdivide=False),
             Matrix.block([
@@ -1117,6 +1167,21 @@ class InhomogeneousSystem(LinearInequalitySystem):
         return Intervals([Interval.open(-Infinity, ai) for ai in self._vector_strict] + [Interval.closed(-Infinity, bi) for bi in self._vector_nonstrict])
 
     def to_homogeneous(self) -> HomogeneousSystem:
+        r"""
+        Return the equivalent homogeneous system.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = InhomogeneousSystem(matrix([[1, 1]]), matrix([[-1, 0]]), vector([2]), vector([0]))
+            sage: S
+            [ 1  1]  x <  2
+            [-1  0]  x <= 0
+            sage: S.to_homogeneous()
+            [ 1  1 -2]  x >  0
+            [ 0  0 -1]  x >  0
+            [-1  0  0]  x >= 0
+        """
         return HomogeneousSystem(
             Matrix.block([
                 [self._matrix_strict, Matrix(len(self._vector_strict), 1, -self._vector_strict)],
@@ -1127,9 +1192,39 @@ class InhomogeneousSystem(LinearInequalitySystem):
         )
 
     def to_inhomogeneous(self) -> InhomogeneousSystem:
+        r"""
+        Return this system since it is already inhomogeneous.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = InhomogeneousSystem(matrix([[1, 1]]), matrix([[-1, 0]]), vector([2]), vector([0]))
+            sage: S.to_inhomogeneous() is S
+            True
+        """
         return self
 
     def dual(self) -> HomogeneousSystem:
+        r"""
+        Return the dual system.
+
+        The dual system has a solution if and only if this system has none.
+
+        EXAMPLES::
+
+            sage: from certlin import *
+            sage: S = InhomogeneousSystem(matrix([[1, 1]]), matrix([[-1, 0]]), vector([2]), vector([0]))
+            sage: S.dual()
+            [ 0  1  1]  x >  0
+            [ 1  0  0]  x >= 0
+            [ 0  1  0]  x >= 0
+            [ 0  0  1]  x >= 0
+            [-1  1  0]  x =  0
+            [ 0  1  0]  x =  0
+            [ 0 -2 -1]  x =  0
+            sage: S.certify()[0], S.dual().certify()[0]
+            (True, False)
+        """
         length_strict = self._matrix_strict.nrows()
         length_nonstrict = self._matrix_nonstrict.nrows()
         length = self._matrix_nonstrict.ncols()
