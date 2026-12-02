@@ -649,7 +649,7 @@ class LinearInequalitySystem(SageObject):
             sage: T.find_solution()
             Traceback (most recent call last):
             ...
-            ValueError: No solution exists. There is no nonnegative cocircuit with positive component 0.
+            ValueError: No solution exists.
         """
         return self._find_solution(random=False, iteration_limit=iteration_limit, stop_event=None)
 
@@ -698,7 +698,11 @@ class LinearInequalitySystem(SageObject):
     def _find_solution(self, random: bool, iteration_limit: int, stop_event) -> vector:
         if not self._exists_orthogonal_vector(self.matrix.column_ambient_module().zero_vector()):
             raise ValueError("No solution exists. An interval is empty.")
-        solution = self.to_homogeneous()._find_solution(random=random, iteration_limit=iteration_limit, stop_event=stop_event)
+        try:
+            solution = self.to_homogeneous()._find_solution(random=random, iteration_limit=iteration_limit, stop_event=stop_event)
+        except ValueError:
+            # the message of the homogeneous system refers to its rows
+            raise ValueError("No solution exists.") from None
         return solution[:-1] / solution[-1]
 
     def certify(self, random: bool = False, iteration_limit: int = -1) -> tuple[bool, vector]:
@@ -1183,7 +1187,7 @@ class InhomogeneousSystem(LinearInequalitySystem):
         sage: S.find_solution()
         Traceback (most recent call last):
         ...
-        ValueError: No solution exists. There is no nonnegative cocircuit with positive component 0.
+        ValueError: No solution exists.
         sage: S.find_solution_random()
         Traceback (most recent call last):
         ...
