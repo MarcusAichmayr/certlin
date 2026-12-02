@@ -656,9 +656,17 @@ class Intervals(SageObject):
             False
             sage: Intervals([Interval(0, 1), Interval(2, 2, False, False)]).is_empty()
             True
+
+        TESTS:
+
+        The product of no intervals consists of the empty tuple, so it is not empty::
+
+            sage: I = Intervals([])
+            sage: I.is_empty()
+            False
+            sage: () in I
+            True
         """
-        if len(self) == 0:
-            return True
         return any(interval.is_empty() for interval in self.intervals)
 
     def is_open(self) -> bool:
